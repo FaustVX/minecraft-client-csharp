@@ -22,17 +22,22 @@ namespace MinecraftClient
 				{
 					case "--host":
 						host = args[i + 1];
+						i++;
 						break;
 					case "--port":
 						port = int.Parse(args[i + 1]);
+						i++;
 						break;
 					case "--password":
 						password = args[i + 1];
+						i++;
 						break;
 					case "--":
 						args = args[i..];
 						break Loop;
 					default:
+						Console.WriteLine($"Unknown argument: {args[i]}");
+						Environment.Exit(1);
 						break;
 				}
 			}
@@ -47,6 +52,7 @@ namespace MinecraftClient
 				if (!client.Authenticate(password))
 				{
 					Console.WriteLine("authentication failure");
+					Environment.Exit(2);
 					return;
 				}
 
