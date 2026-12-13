@@ -16,7 +16,7 @@ namespace MinecraftClient
 			string password = DefaultPassword;
 
 			// Parse arguments.
-			for (int i = 0; i < args.Length; i++)
+			Loop: for (int i = 0; i < args.Length; i++)
 			{
 				switch (args[i])
 				{
@@ -29,10 +29,17 @@ namespace MinecraftClient
 					case "--password":
 						password = args[i + 1];
 						break;
+					case "--":
+						args = args[i..];
+						break Loop;
 					default:
 						break;
 				}
 			}
+			if (args[0] == "--")
+				args = args[1..];
+			else
+				args = Array.Empty<string>();
 
 			// Connect and authenticate.
 			using (MinecraftClient client = new MinecraftClient(host, port))
@@ -45,15 +52,13 @@ namespace MinecraftClient
 
 				// Start RCON shell.
 				List<String> quitCommands = new List<String> { "exit", "quit" };
-				Console.WriteLine("Starting RCON shell. Use 'exit', 'quit', or Ctrl-C to exit.");
-				while (true)
+				if (args.Length == 0)
+					Console.WriteLine("Starting RCON shell. Use 'exit', 'quit', or Ctrl-C to exit.");
+				foreach (var command in GetArgs(args))
 				{
-					Console.Write("> ");
-					String command = Console.ReadLine();
 					if (quitCommands.Contains(command)) { break; }
 
-					Message resp;
-					if (client.SendCommand(command, out resp))
+					if (client.SendCommand(command, out var resp))
 					{
 						Console.WriteLine(resp.Body);
 					}
@@ -61,6 +66,25 @@ namespace MinecraftClient
 					{
 						Console.WriteLine("Error sending command.");
 						break;
+					}
+				}
+
+				static IEnumerable<string> GetArgs(string[] args)
+				{
+					if (args.Length != 0)
+						return args;
+					return ReadLine();
+
+					static IEnumerable<string> ReadLine()
+					{
+						while (true)
+						{
+							Console.Write("> ");
+							var line = Console.ReadLine();
+							if (line == null)
+								yield break;
+							yield return line;
+						}
 					}
 				}
 			}
